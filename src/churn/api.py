@@ -27,10 +27,13 @@ from churn.monitoring import drift_report
 DESCRIPTION = """Predicts which telecom customers are likely to cancel.
 
 **Try it:** open `GET /customers/{customer_id}/churn-risk`, click **Try it out**, then **Execute**.
+If the box is empty, enter `7590-VHVEG`.
 
 Trained on a public IBM sample dataset.
 [Code and results](https://github.com/bryanIwhiwhu/telecom-churn-platform)
 """
+
+SAMPLE_CUSTOMER = {"sample": {"summary": "Sample customer", "value": "7590-VHVEG"}}
 
 app = FastAPI(title="Telecom Churn Platform", version="1.0.0", description=DESCRIPTION)
 
@@ -119,7 +122,7 @@ def predict(features: CustomerFeatures) -> Prediction:
 
 
 @app.get("/customers/{customer_id}/churn-risk", response_model=Prediction)
-def customer_risk(customer_id: str = Path(examples=["7590-VHVEG"])) -> Prediction:
+def customer_risk(customer_id: str = Path(openapi_examples=SAMPLE_CUSTOMER)) -> Prediction:
     frame = load_customer(get_engine(), customer_id)
     if frame.empty:
         raise HTTPException(404, f"Customer {customer_id} not found")
