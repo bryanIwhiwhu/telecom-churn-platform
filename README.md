@@ -31,12 +31,13 @@ Live API: https://churn-platform-lst4y7dycq-pd.a.run.app/docs
 | ROC-AUC | 0.842 (5-fold CV 0.846 ± 0.012) |
 | PR-AUC | 0.633 (base churn rate 26.5%) |
 | Lift in top-scored 10% | 2.85× |
+| Churners found in top-scored 20% | 50% (186 of 374) |
 | Selected model | Logistic regression (beat gradient boosting in CV: 0.846 vs 0.844) |
 
 Findings:
 
 - Month-to-month customers churn at **42.7%**, versus 11.3% on one-year and 2.8% on two-year contracts.
-- Fiber customers account for most lost revenue: **40.3%** of fiber monthly revenue belongs to churned customers.
+- Fiber customers account for **82%** of lost monthly revenue: 40.3% of fiber revenue belongs to churned customers.
 - Churn is **54.3%** in the first 6 months and falls to 9.6% after 4 years.
 - Tech support is associated with much lower churn: 22.6% vs 49.4% for fiber customers
   (an association in historical data, not proof that adding support causes retention).
@@ -46,6 +47,7 @@ Findings:
 - On Cloud Run the database lives inside the container, so the prediction log resets when it restarts.
   The fix would be a managed database (Cloud SQL); the code already runs on PostgreSQL.
 - The dataset is a single snapshot with no dates, so I can't test the model on "future" customers.
+- Scores rank customers by risk. They are not true probabilities, because training used balanced class weights.
 
 ![Churn by contract](reports/churn_by_contract.png)
 ![ROC curve](reports/roc_curve.png)
@@ -58,7 +60,7 @@ python -m churn.etl                          # build the warehouse
 python -m churn.etl --query sql/analysis.sql # business questions in SQL
 python -m churn.train                        # train, compare, save model + charts
 uvicorn churn.api:app --reload               # http://localhost:8000/docs
-pytest -q                                    # 24 tests
+pytest -q                                    # 25 tests
 ```
 
 PostgreSQL stack instead of SQLite: `docker compose up --build`.
