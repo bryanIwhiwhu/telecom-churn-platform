@@ -14,7 +14,8 @@ from typing import Literal
 
 import joblib
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Path
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
@@ -23,7 +24,23 @@ from churn.etl import get_engine
 from churn.features import FEATURES, load_customer
 from churn.monitoring import drift_report
 
-app = FastAPI(title="Telecom Churn Platform", version="1.0.0")
+DESCRIPTION = """Predicts which telecom customers are likely to cancel.
+
+**Try it:** open `GET /customers/{customer_id}/churn-risk`, click **Try it out**, then **Execute**.
+
+Trained on a public IBM sample dataset.
+[Code and results](https://github.com/bryanIwhiwhu/telecom-churn-platform)
+"""
+
+app = FastAPI(title="Telecom Churn Platform", version="1.0.0", description=DESCRIPTION)
+
+
+@app.get("/", include_in_schema=False)
+def home() -> RedirectResponse:
+    return RedirectResponse("/docs")
+
+
+
 
 YesNoService = Literal["Yes", "No", "No internet service"]
 
@@ -102,7 +119,7 @@ def predict(features: CustomerFeatures) -> Prediction:
 
 
 @app.get("/customers/{customer_id}/churn-risk", response_model=Prediction)
-def customer_risk(customer_id: str) -> Prediction:
+def customer_risk(customer_id: str = Path(examples=["7590-VHVEG"])) -> Prediction:
     frame = load_customer(get_engine(), customer_id)
     if frame.empty:
         raise HTTPException(404, f"Customer {customer_id} not found")
